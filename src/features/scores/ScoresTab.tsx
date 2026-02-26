@@ -91,9 +91,11 @@ function HistoryEntry({ entry, person, onDelete }: { entry: ScoreEntry; person: 
         ))}
       </div>
       <span className="text-[10px] text-text-dim font-mono">{ds}</span>
-      <button onClick={onDelete} className="w-6 h-6 flex items-center justify-center text-text-dim rounded-md text-sm transition-colors active:text-accent-red active:bg-accent-red/10">
-        ✕
-      </button>
+      {!entry.id.startsWith('initial-') && (
+        <button onClick={onDelete} className="w-6 h-6 flex items-center justify-center text-text-dim rounded-md text-sm transition-colors active:text-accent-red active:bg-accent-red/10">
+          ✕
+        </button>
+      )}
     </div>
   );
 }

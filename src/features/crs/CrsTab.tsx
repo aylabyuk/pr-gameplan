@@ -12,7 +12,7 @@ import {
   setProvincialNomination, setSiblingInCanada, setCanadianEducation,
   importLanguageScores,
 } from './crsSlice';
-import type { EducationLevel, TestType, Skill, CrsLanguageInput, CrsBreakdown } from '../../types';
+import type { EducationLevel, TestType, Skill, CrsLanguageInput, CrsBreakdown, ScoreEntry } from '../../types';
 import { SKILLS, SKILL_LABELS, EDUCATION_LABELS } from '../../types';
 
 const EDU_OPTIONS = Object.entries(EDUCATION_LABELS) as [EducationLevel, string][];
@@ -217,6 +217,56 @@ function ImportButton({ onClick, label }: { onClick: () => void; label: string }
   );
 }
 
+function ImportPicker({ entries, onSelect, onClose }: {
+  entries: { entry: ScoreEntry; personName: string }[];
+  onSelect: (entry: ScoreEntry) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end justify-center" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="bg-surface border border-border rounded-t-[14px] w-full max-w-[500px] p-5 animate-[slideUp_0.3s_cubic-bezier(0.22,1,0.36,1)]">
+        <div className="w-9 h-1 bg-text-dim rounded-full mx-auto mb-4" />
+        <div className="text-[15px] font-bold mb-3 tracking-tight">Select Score to Import</div>
+        {entries.length === 0 ? (
+          <div className="text-center py-6 text-text-dim text-[13px]">No scores available</div>
+        ) : (
+          <div className="space-y-2 max-h-[50vh] overflow-y-auto">
+            {entries.map(({ entry, personName }) => {
+              const d = new Date(entry.date + 'T12:00:00');
+              const ds = d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+              const minClb = Math.min(entry.clbScores.listening, entry.clbScores.reading, entry.clbScores.writing, entry.clbScores.speaking);
+              return (
+                <button
+                  key={entry.id}
+                  onClick={() => { onSelect(entry); onClose(); }}
+                  className="w-full text-left px-3 py-2.5 bg-bg border border-border rounded-[10px] transition-all active:bg-surface-hover active:border-accent-purple/40"
+                >
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="text-[11px] font-bold text-accent-purple">{personName[0]}</span>
+                    <span className="text-[12px] font-semibold font-mono">{entry.testType}</span>
+                    <span className="text-[10px] text-text-dim font-mono ml-auto">{ds}</span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    {SKILLS.map((s) => (
+                      <span key={s} className="text-[10px] font-mono bg-surface px-1.5 py-0.5 rounded text-text-muted">
+                        {SKILL_LABELS[s]} {entry.rawScores[s]} <span className="text-text-dim">CLB{entry.clbScores[s]}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="text-[10px] font-mono text-text-dim mt-1">Min CLB {minClb}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <button onClick={onClose} className="w-full mt-3 py-2.5 rounded-[10px] text-sm font-semibold bg-bg text-text-muted border border-border active:bg-surface-hover">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function CrsTab() {
   const dispatch = useAppDispatch();
   const crsState = useAppSelector((s) => s.crs);
@@ -224,34 +274,39 @@ export default function CrsTab() {
   const breakdown = useMemo(() => calculateCrs(crsState), [crsState]);
   const [editing, setEditing] = useState(false);
   const locked = !editing;
+  const [importPicker, setImportPicker] = useState<{ target: 'first' | 'second' | 'spouse'; entries: { entry: ScoreEntry; personName: string }[] } | null>(null);
 
-  const getLatestScore = (personId: string, language: 'english' | 'french') => {
+  const getEntries = (personId: string, language?: 'english' | 'french') => {
     const person = scores.persons.find((p) => p.id === personId);
-    if (!person) return null;
-    const entries = person.entries
-      .filter((e) => e.language === language)
-      .sort((a, b) => b.date.localeCompare(a.date));
-    return entries[0] || null;
+    if (!person) return [];
+    const filtered = language ? person.entries.filter((e) => e.language === language) : person.entries;
+    return filtered
+      .sort((a, b) => {
+        const aMin = Math.min(a.clbScores.listening, a.clbScores.reading, a.clbScores.writing, a.clbScores.speaking);
+        const bMin = Math.min(b.clbScores.listening, b.clbScores.reading, b.clbScores.writing, b.clbScores.speaking);
+        return bMin - aMin;
+      })
+      .map((entry) => ({ entry, personName: person.name }));
   };
 
-  const handleImport = (target: 'first' | 'second' | 'spouse') => {
-    let entry;
+  const openImportPicker = (target: 'first' | 'second' | 'spouse') => {
+    let entries: { entry: ScoreEntry; personName: string }[];
     if (target === 'first') {
-      entry = getLatestScore('oriel', 'english') || getLatestScore('oriel', 'french');
+      entries = [...getEntries('oriel', 'english'), ...getEntries('oriel', 'french')];
     } else if (target === 'second') {
-      // Second language must be the opposite of first
       const firstTest = crsState.firstLanguage.testType;
       const firstIsEnglish = firstTest === 'IELTS' || firstTest === 'CELPIP';
       const firstIsFrench = firstTest === 'TEF' || firstTest === 'TCF';
-      if (firstIsEnglish) entry = getLatestScore('oriel', 'french');
-      else if (firstIsFrench) entry = getLatestScore('oriel', 'english');
+      if (firstIsEnglish) entries = getEntries('oriel', 'french');
+      else if (firstIsFrench) entries = getEntries('oriel', 'english');
+      else entries = [];
     } else {
-      entry = getLatestScore('wife', 'english') || getLatestScore('wife', 'french');
+      entries = [...getEntries('wife', 'english'), ...getEntries('wife', 'french')];
     }
-    if (!entry) {
-      alert('No scores available to import');
-      return;
-    }
+    setImportPicker({ target, entries });
+  };
+
+  const handleImportSelect = (target: 'first' | 'second' | 'spouse', entry: ScoreEntry) => {
     dispatch(importLanguageScores({
       target,
       testType: entry.testType,
@@ -304,7 +359,7 @@ export default function CrsTab() {
         langInput={crsState.firstLanguage}
         onTestTypeChange={(t) => dispatch(setFirstLanguageTestType(t))}
         onScoreChange={(skill, value) => dispatch(setFirstLanguageRawScore({ skill, value }))}
-        importButton={<ImportButton onClick={() => handleImport('first')} label="Import" />}
+        importButton={<ImportButton onClick={() => openImportPicker('first')} label="Import" />}
         disabled={locked}
       />
 
@@ -313,7 +368,7 @@ export default function CrsTab() {
         langInput={crsState.secondLanguage}
         onTestTypeChange={(t) => dispatch(setSecondLanguageTestType(t))}
         onScoreChange={(skill, value) => dispatch(setSecondLanguageRawScore({ skill, value }))}
-        importButton={<ImportButton onClick={() => handleImport('second')} label="Import" />}
+        importButton={<ImportButton onClick={() => openImportPicker('second')} label="Import" />}
         disabled={locked}
       />
 
@@ -376,7 +431,7 @@ export default function CrsTab() {
             langInput={crsState.spouse.firstLanguage}
             onTestTypeChange={(t) => dispatch(setSpouseLanguageTestType(t))}
             onScoreChange={(skill, value) => dispatch(setSpouseLanguageRawScore({ skill, value }))}
-            importButton={<ImportButton onClick={() => handleImport('spouse')} label="Import" />}
+            importButton={<ImportButton onClick={() => openImportPicker('spouse')} label="Import" />}
             disabled={locked}
           />
         </>
@@ -426,6 +481,14 @@ export default function CrsTab() {
           <div className="text-[13px] font-semibold text-accent-green">French Bilingual Bonus Active</div>
           <div className="text-[11px] text-text-muted font-mono mt-0.5">+{breakdown.additionalPoints.frenchAbility} CRS points</div>
         </div>
+      )}
+
+      {importPicker && (
+        <ImportPicker
+          entries={importPicker.entries}
+          onSelect={(entry) => handleImportSelect(importPicker.target, entry)}
+          onClose={() => setImportPicker(null)}
+        />
       )}
     </div>
   );

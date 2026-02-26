@@ -68,6 +68,7 @@ const scoresSlice = createSlice({
       person.entries.push(entry);
     },
     deleteScore(state, action: PayloadAction<{ personId: string; entryId: string }>) {
+      if (action.payload.entryId.startsWith('initial-')) return;
       const person = state.persons.find((p) => p.id === action.payload.personId);
       if (person) {
         person.entries = person.entries.filter((e) => e.id !== action.payload.entryId);

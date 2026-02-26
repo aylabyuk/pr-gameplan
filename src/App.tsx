@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AuthGate from './components/AuthGate';
 import TabBar from './components/TabBar';
 import PlanTab from './features/plan/PlanTab';
 import ScoresTab from './features/scores/ScoresTab';
@@ -11,6 +12,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('plan');
 
   return (
+    <AuthGate>
     <div className="min-h-dvh pb-20 flex flex-col">
       <header className="sticky top-0 z-50 bg-bg/85 backdrop-blur-xl border-b border-border">
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
@@ -32,5 +34,6 @@ export default function App() {
         {activeTab === 'eoi' && <EoiTab />}
       </main>
     </div>
+    </AuthGate>
   );
 }

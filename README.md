@@ -1,73 +1,58 @@
-# React + TypeScript + Vite
+# 🇨🇦 PR Gameplan
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A personal PWA for tracking your Canadian Permanent Residence journey — phases, language scores, CRS calculator, and OINP EOI estimator, all in one place.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Plan Tab** — Phased checklist (CELPIP, French CLB 5/7, OINP, Express Entry) with progress rings and an overall progress bar
+- **Scores Tab** — Track IELTS / CELPIP / TEF / TCF scores for multiple people, with automatic CLB conversion
+- **CRS Tab** — Real-time Comprehensive Ranking System calculator verified against IRCC tables, with upcoming point change projections
+- **EOI Tab** — OINP Employer Job Offer: Foreign Worker stream Expression of Interest score estimator
+- **Password Gate** — Optional client-side password protection via `VITE_APP_PASSWORD` env var
+- **PWA** — Installable on mobile, works offline via service worker
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Vite + React 19 + TypeScript
+- Redux Toolkit + redux-persist (localStorage)
+- Tailwind CSS v4
+- vite-plugin-pwa
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+To access from your phone on the same network:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run dev -- --host
 ```
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `VITE_APP_PASSWORD` | Optional. Set to enable the password gate. If unset, the app is open. |
+
+Create a `.env` file in the project root:
+
+```
+VITE_APP_PASSWORD=your-secret
+```
+
+## Build & Preview
+
+```bash
+npm run build
+npm run preview
+```
+
+## Deploy to Vercel
+
+1. Push to GitHub
+2. Import the repo in [Vercel](https://vercel.com)
+3. Add `VITE_APP_PASSWORD` as an environment variable in Vercel project settings
+4. Deploy

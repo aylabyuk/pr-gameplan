@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { toggleItem, togglePhaseCollapse, resetAllProgress } from './planSlice';
+import { calculateEoi } from '../eoi/eoiSlice';
 import RingIndicator from '../../components/RingIndicator';
 import ProgressBar from '../../components/ProgressBar';
 import StatsBar from '../../components/StatsBar';
@@ -22,11 +24,14 @@ const ICON_BG = {
 function PlanItem({
   item,
   phaseId,
+  metaOverride,
 }: {
   item: PlanItemType;
   phaseId: string;
+  metaOverride?: string;
 }) {
   const dispatch = useAppDispatch();
+  const meta = metaOverride ?? item.meta;
   return (
     <div
       onClick={() => dispatch(toggleItem({ phaseId, itemId: item.id }))}
@@ -49,8 +54,8 @@ function PlanItem({
         <div className={`text-sm font-medium leading-snug tracking-tight ${item.completed ? 'line-through decoration-text-dim' : ''}`}>
           {item.label}
         </div>
-        {item.meta && (
-          <div className="text-[11px] text-text-muted mt-1 font-mono">{item.meta}</div>
+        {meta && (
+          <div className="text-[11px] text-text-muted mt-1 font-mono">{meta}</div>
         )}
         {item.tag && (
           <span className={`inline-block text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded mt-1.5 ${TAG_COLORS[item.tag.color]}`}>
@@ -62,7 +67,7 @@ function PlanItem({
   );
 }
 
-function PhaseSection({ phase }: { phase: Phase }) {
+function PhaseSection({ phase, eoiScore }: { phase: Phase; eoiScore: number }) {
   const dispatch = useAppDispatch();
   const completed = phase.items.filter((i) => i.completed).length;
   const progress = phase.items.length ? completed / phase.items.length : 0;
@@ -92,7 +97,12 @@ function PhaseSection({ phase }: { phase: Phase }) {
       {!phase.collapsed && (
         <div className="border border-t-0 border-border rounded-b-[14px] overflow-hidden">
           {phase.items.map((item) => (
-            <PlanItem key={item.id} item={item} phaseId={phase.id} />
+            <PlanItem
+              key={item.id}
+              item={item}
+              phaseId={phase.id}
+              metaOverride={item.id === 'oinp-eoi' ? `EOI ${eoiScore} pts · Employer app submitted` : undefined}
+            />
           ))}
         </div>
       )}
@@ -102,6 +112,8 @@ function PhaseSection({ phase }: { phase: Phase }) {
 
 export default function PlanTab() {
   const phases = useAppSelector((s) => s.plan.phases);
+  const eoiState = useAppSelector((s) => s.eoi);
+  const eoiScore = useMemo(() => calculateEoi(eoiState).total, [eoiState]);
   const dispatch = useAppDispatch();
 
   const totalItems = phases.reduce((sum, p) => sum + p.items.length, 0);
@@ -131,7 +143,7 @@ export default function PlanTab() {
 
       <div className="px-4">
         {phases.map((phase) => (
-          <PhaseSection key={phase.id} phase={phase} />
+          <PhaseSection key={phase.id} phase={phase} eoiScore={eoiScore} />
         ))}
       </div>
 

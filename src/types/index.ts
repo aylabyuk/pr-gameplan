@@ -110,6 +110,37 @@ export interface CrsState {
   canadianEducationYears: number; // 0, 1, 3
 }
 
+// EOI types (OINP Employer Job Offer: Foreign Worker)
+export type NocTeer = 'teer_0_1' | 'teer_2_3' | 'teer_4_5';
+export type BroadOccCategory = 'cat_0_2_3' | 'cat_7' | 'cat_1_9' | 'cat_4_8' | 'cat_5_6';
+export type WageRange = 'wage_40_plus' | 'wage_35_40' | 'wage_30_35' | 'wage_25_30' | 'wage_20_25' | 'wage_below_20';
+export type JobLocation = 'northern' | 'outside_gta' | 'inside_gta' | 'toronto';
+
+export interface EoiState {
+  nocTeer: NocTeer;
+  broadCategory: BroadOccCategory;
+  wageRange: WageRange;
+  hasValidPermit: boolean;
+  jobTenureSixMonths: boolean;
+  earningsOver40k: boolean;
+  englishScore: CrsLanguageInput;
+  frenchScore: CrsLanguageInput;
+  jobLocation: JobLocation;
+}
+
+export interface EoiBreakdown {
+  nocTeer: number;
+  broadCategory: number;
+  wage: number;
+  permitStatus: number;
+  jobTenure: number;
+  earningsHistory: number;
+  languageAbility: number;
+  knowledgeOfLanguages: number;
+  jobLocation: number;
+  total: number;
+}
+
 export interface CrsBreakdown {
   coreHumanCapital: {
     age: number;

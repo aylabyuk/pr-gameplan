@@ -4,17 +4,19 @@ import storage from 'redux-persist/lib/storage';
 import planReducer from '../features/plan/planSlice';
 import scoresReducer from '../features/scores/scoresSlice';
 import crsReducer from '../features/crs/crsSlice';
+import eoiReducer from '../features/eoi/eoiSlice';
 
 const rootReducer = combineReducers({
   plan: planReducer,
   scores: scoresReducer,
   crs: crsReducer,
+  eoi: eoiReducer,
 });
 
 const persistConfig = {
   key: 'pr-gameplan',
   storage,
-  whitelist: ['plan', 'scores', 'crs'],
+  whitelist: ['plan', 'scores', 'crs', 'eoi'],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

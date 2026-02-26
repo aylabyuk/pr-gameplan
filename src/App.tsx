@@ -3,8 +3,9 @@ import TabBar from './components/TabBar';
 import PlanTab from './features/plan/PlanTab';
 import ScoresTab from './features/scores/ScoresTab';
 import CrsTab from './features/crs/CrsTab';
+import EoiTab from './features/eoi/EoiTab';
 
-type Tab = 'plan' | 'scores' | 'crs';
+type Tab = 'plan' | 'scores' | 'crs' | 'eoi';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('plan');
@@ -28,6 +29,7 @@ export default function App() {
         {activeTab === 'plan' && <PlanTab />}
         {activeTab === 'scores' && <ScoresTab />}
         {activeTab === 'crs' && <CrsTab />}
+        {activeTab === 'eoi' && <EoiTab />}
       </main>
     </div>
   );

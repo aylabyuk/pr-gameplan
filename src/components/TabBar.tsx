@@ -1,9 +1,10 @@
-type Tab = 'plan' | 'scores' | 'crs';
+type Tab = 'plan' | 'scores' | 'crs' | 'eoi';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'plan', label: 'Plan' },
   { id: 'scores', label: 'Scores' },
   { id: 'crs', label: 'CRS' },
+  { id: 'eoi', label: 'EOI' },
 ];
 
 export default function TabBar({

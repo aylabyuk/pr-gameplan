@@ -139,6 +139,56 @@ export function ageFromBirthday(birthday: string): number {
   return age;
 }
 
+function nextAnniversary(dateStr: string): string {
+  const d = new Date(dateStr + 'T00:00:00');
+  const now = new Date();
+  const years = fullYearsSince(dateStr);
+  const next = new Date(d.getFullYear() + years + 1, d.getMonth(), d.getDate());
+  if (next <= now) next.setFullYear(next.getFullYear() + 1);
+  return next.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function shiftDateBack(dateStr: string): string {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setFullYear(d.getFullYear() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export interface PointChange {
+  delta: number;
+  dateLabel: string;
+}
+
+export function getUpcomingChanges(profile: CrsState, current: CrsBreakdown): Record<string, PointChange> {
+  const changes: Record<string, PointChange> = {};
+  const currentAge = ageFromBirthday(profile.birthday);
+  const currentWorkYears = fullYearsSince(profile.canadianWorkStartDate);
+
+  // Age change on next birthday
+  if (currentAge >= 17 && currentAge < 45) {
+    const futureAge = calculateCrs({ ...profile, birthday: shiftDateBack(profile.birthday) });
+    const delta = futureAge.coreHumanCapital.age - current.coreHumanCapital.age;
+    if (delta !== 0) {
+      changes.age = { delta, dateLabel: nextAnniversary(profile.birthday) };
+    }
+  }
+
+  // Work change on next anniversary (affects core + transferability)
+  if (currentWorkYears < 5) {
+    const futureWork = calculateCrs({ ...profile, canadianWorkStartDate: shiftDateBack(profile.canadianWorkStartDate) });
+    const workDelta = futureWork.coreHumanCapital.canadianWorkExperience - current.coreHumanCapital.canadianWorkExperience;
+    const transEduDelta = futureWork.skillTransferability.education - current.skillTransferability.education;
+    const transFwDelta = futureWork.skillTransferability.foreignWork - current.skillTransferability.foreignWork;
+    const dateLabel = nextAnniversary(profile.canadianWorkStartDate);
+
+    if (workDelta !== 0) changes.canadianWork = { delta: workDelta, dateLabel };
+    if (transEduDelta !== 0) changes.transEducation = { delta: transEduDelta, dateLabel };
+    if (transFwDelta !== 0) changes.transForeignWork = { delta: transFwDelta, dateLabel };
+  }
+
+  return changes;
+}
+
 export function calculateCrs(profile: CrsState): CrsBreakdown {
   const { hasSpouse } = profile;
   const currentAge = ageFromBirthday(profile.birthday);

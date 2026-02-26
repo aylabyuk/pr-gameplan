@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
-import { calculateCrs, ageFromBirthday, fullYearsSince } from '../../lib/crsCalculator';
+import { calculateCrs, ageFromBirthday, fullYearsSince, getUpcomingChanges } from '../../lib/crsCalculator';
+import type { PointChange } from '../../lib/crsCalculator';
 import {
   setEducation, setHasSpouse,
   setFirstLanguageTestType, setFirstLanguageRawScore,
@@ -136,24 +137,36 @@ function LanguageInputSection({
   );
 }
 
-function BreakdownDisplay({ breakdown }: { breakdown: CrsBreakdown }) {
-  const rows = [
-    { label: 'Age', value: breakdown.coreHumanCapital.age },
+function ChangeTag({ change }: { change: PointChange }) {
+  const isPositive = change.delta > 0;
+  return (
+    <div className={`text-[10px] font-mono ${isPositive ? 'text-accent-green' : 'text-accent-red'}`}>
+      {isPositive ? '+' : ''}{change.delta} {change.dateLabel}
+    </div>
+  );
+}
+
+function BreakdownDisplay({ breakdown, changes }: { breakdown: CrsBreakdown; changes: Record<string, PointChange> }) {
+  const rows: { label: string; value: number; bold?: boolean; changeKey?: string }[] = [
+    { label: 'Age', value: breakdown.coreHumanCapital.age, changeKey: 'age' },
     { label: 'Education', value: breakdown.coreHumanCapital.education },
     { label: '1st Language', value: breakdown.coreHumanCapital.firstLanguage },
     { label: '2nd Language', value: breakdown.coreHumanCapital.secondLanguage },
-    { label: 'Canadian Work Exp', value: breakdown.coreHumanCapital.canadianWorkExperience },
+    { label: 'Canadian Work Exp', value: breakdown.coreHumanCapital.canadianWorkExperience, changeKey: 'canadianWork' },
     { label: 'Human Capital Subtotal', value: breakdown.coreHumanCapital.subtotal, bold: true },
     { label: 'Spouse — Education', value: breakdown.spouseFactors.education },
     { label: 'Spouse — Language', value: breakdown.spouseFactors.language },
     { label: 'Spouse — Canadian Work', value: breakdown.spouseFactors.canadianWorkExperience },
     { label: 'Spouse Subtotal', value: breakdown.spouseFactors.subtotal, bold: true },
-    { label: 'Transferability — Education', value: breakdown.skillTransferability.education },
-    { label: 'Transferability — Foreign Work', value: breakdown.skillTransferability.foreignWork },
+    { label: 'Transferability — Education', value: breakdown.skillTransferability.education, changeKey: 'transEducation' },
+    { label: 'Transferability — Foreign Work', value: breakdown.skillTransferability.foreignWork, changeKey: 'transForeignWork' },
     { label: 'Transferability — Trade Cert', value: breakdown.skillTransferability.tradeQualification },
     { label: 'Transferability Subtotal', value: breakdown.skillTransferability.subtotal, bold: true },
     { label: 'Additional Points', value: breakdown.additionalPoints.subtotal },
   ];
+
+  // Sum all upcoming deltas for total change
+  const totalDelta = Object.values(changes).reduce((sum, c) => sum + c.delta, 0);
 
   return (
     <div className="bg-surface border border-border rounded-[14px] mb-3 overflow-hidden">
@@ -163,14 +176,24 @@ function BreakdownDisplay({ breakdown }: { breakdown: CrsBreakdown }) {
       </div>
       <div className="px-4 py-2">
         {rows.map((r) => (
-          <div key={r.label} className={`flex justify-between py-1.5 text-[13px] ${r.bold ? 'border-t border-border mt-1 pt-2 font-semibold' : ''}`}>
+          <div key={r.label} className={`flex justify-between items-start py-1.5 text-[13px] ${r.bold ? 'border-t border-border mt-1 pt-2 font-semibold' : ''}`}>
             <span className="text-text-muted">{r.label}</span>
-            <span className={`font-mono ${r.bold ? 'text-text' : 'text-text-muted'}`}>{r.value}</span>
+            <div className="text-right">
+              <div className={`font-mono ${r.bold ? 'text-text' : 'text-text-muted'}`}>{r.value}</div>
+              {r.changeKey && changes[r.changeKey] && <ChangeTag change={changes[r.changeKey]} />}
+            </div>
           </div>
         ))}
-        <div className="flex justify-between py-2 border-t border-border mt-1 text-base font-bold">
+        <div className="flex justify-between items-baseline py-2 border-t border-border mt-1 text-base font-bold">
           <span>Total</span>
-          <span className="font-mono text-accent-blue">{breakdown.total}</span>
+          <span className="font-mono text-accent-blue">
+            {breakdown.total}
+            {totalDelta !== 0 && (
+              <span className={`text-[11px] ml-2 ${totalDelta > 0 ? 'text-accent-green' : 'text-accent-red'}`}>
+                {totalDelta > 0 ? '+' : ''}{totalDelta}
+              </span>
+            )}
+          </span>
         </div>
       </div>
     </div>
@@ -272,6 +295,7 @@ export default function CrsTab() {
   const crsState = useAppSelector((s) => s.crs);
   const scores = useAppSelector((s) => s.scores);
   const breakdown = useMemo(() => calculateCrs(crsState), [crsState]);
+  const changes = useMemo(() => getUpcomingChanges(crsState, breakdown), [crsState, breakdown]);
   const [editing, setEditing] = useState(false);
   const locked = !editing;
   const [importPicker, setImportPicker] = useState<{ target: 'first' | 'second' | 'spouse'; entries: { entry: ScoreEntry; personName: string }[] } | null>(null);
@@ -317,7 +341,7 @@ export default function CrsTab() {
 
   return (
     <div className="p-4">
-      <BreakdownDisplay breakdown={breakdown} />
+      <BreakdownDisplay breakdown={breakdown} changes={changes} />
 
       <div className="flex justify-end mb-3">
         <LockToggle editing={editing} onToggle={() => setEditing(!editing)} />
